@@ -3,7 +3,9 @@
 # Trigger behaviour:
 #   pull_request     → build only (all platforms), no push — catches Dockerfile
 #                      breaks before merge
-#   push to master    → build + publish :dev + :sha-<short-sha>
+#   push to master    → build + publish :dev + :sha-<short-sha> + :<dev version>
+#                       (e.g. :4.2.1-dev.20261129153012, see scripts/dev-version.sh;
+#                       the Lupusec2Mqtt-dev add-on pulls exactly that tag)
 #   tag push (v*)     → build + publish :edge + :<tag>
 #
 # :latest is intentionally NOT set here — it only moves when a version is
@@ -40,6 +42,9 @@ jobs:
       contents: read
       packages: write
 
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+
     strategy:
       fail-fast: false
       matrix:
@@ -51,6 +56,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # the tags, for scripts/dev-version.sh
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -72,7 +79,7 @@ jobs:
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
           else
-            echo "version=0.0.0-dev" >> "$GITHUB_OUTPUT"
+            echo "version=$(scripts/dev-version.sh)" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Compute image metadata
@@ -83,6 +90,7 @@ jobs:
           tags: |
             type=raw,value=dev,enable=${{ github.ref == 'refs/heads/master' }}
             type=sha,prefix=sha-,format=short,enable=${{ github.ref == 'refs/heads/master' }}
+            type=raw,value=${{ steps.version.outputs.version }},enable=${{ github.ref == 'refs/heads/master' }}
             type=raw,value=edge,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
             type=semver,pattern={{version}}
           labels: |
@@ -168,6 +176,7 @@ jobs:
           tags: |
             type=raw,value=dev,enable=${{ github.ref == 'refs/heads/master' }}
             type=sha,prefix=sha-,format=short,enable=${{ github.ref == 'refs/heads/master' }}
+            type=raw,value=${{ needs.build-and-push.outputs.version }},enable=${{ github.ref == 'refs/heads/master' }}
             type=raw,value=edge,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
             type=semver,pattern={{version}}
           labels: |

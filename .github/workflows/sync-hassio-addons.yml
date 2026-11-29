@@ -10,7 +10,11 @@
 # exact image that edge already published; nothing gets rebuilt.
 #
 # Each PR updates:
-#   config.json  — version field
+#   config.json  — version field. Dev: <patch after the newest tag>-dev.<commit
+#                  time> (scripts/dev-version.sh), which grows with every
+#                  commit, so Home Assistant offers each dev build as an
+#                  update and pulls the image of exactly that tag.
+#                  Edge: the release version.
 #   CHANGELOG.md — dev gets a short auto snapshot entry; edge gets the
 #                  curated GitHub Release body verbatim
 #
@@ -69,8 +73,8 @@ jobs:
           else
             CHANNEL="dev"
             ADDON_FOLDER="Lupusec2Mqtt-dev"
-            VERSION="0.0.0-dev.${SHORT_SHA}"
-            PR_TITLE="chore(Lupusec2Mqtt-dev): sync dev snapshot ${SHORT_SHA}"
+            VERSION=$(scripts/dev-version.sh)
+            PR_TITLE="chore(Lupusec2Mqtt-dev): sync dev snapshot ${VERSION} (${SHORT_SHA})"
             PR_BODY="Automated sync from CyberDNS/Lupusec2Mqtt commit [${SHORT_SHA}](https://github.com/CyberDNS/Lupusec2Mqtt/commit/${GITHUB_SHA}) on \`master\`."
 
             {
