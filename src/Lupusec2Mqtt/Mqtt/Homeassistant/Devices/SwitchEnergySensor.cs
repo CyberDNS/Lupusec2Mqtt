@@ -30,11 +30,13 @@ namespace Lupusec2Mqtt.Mqtt.Homeassistant.Devices
 
         public Task<string> GetState(ILogger logger, ILupusecService lupusecService)
         {
-            var sensor = lupusecService.PowerSwitchList.PowerSwitches.Single(s => s.Id == _id);
+            var sensor = lupusecService.PowerSwitchList?.PowerSwitches.SingleOrDefault(s => s.Id == _id);
+            if (sensor?.Status is null) { return Task.FromResult<string>(null); }
+
             var match = Regex.Match(sensor.Status, @"{WEB_MSG_POWER_METER_ENERGY}\s*(?'energy'\d+\.?\d*)");
 
             if (match.Success) { return Task.FromResult(match.Groups["energy"].Value); }
-            return Task.FromResult("0");
+            return Task.FromResult<string>(null);
         }
     }
 }

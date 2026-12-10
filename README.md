@@ -25,6 +25,12 @@ Make your Lupusec XT2 (and compatible) Alarm System available on an MQTT Broker 
 - Cover (config, state, position, set, set position)
 - Thermostat (config, state, set mode (off, manual mode (heat), auto), set temperature)
 
+If a value (for example a thermostat's mode or setpoint, or a sensor's temperature) is missing from the panel's response or cannot be parsed, Lupusec2Mqtt does not publish a placeholder. The last value stays in place, including the retained message on the broker, and a warning is logged once.
+
+### Diagnostics
+
+The root URL of Lupusec2Mqtt's web endpoint (`http://<host>:<port>/`) returns a zip file (`diagnostics.zip`) with the panel's responses. Besides the parsed lists, it contains the raw responses of `/action/deviceListGet` and `/action/deviceGet` (`deviceListGet.raw.json`, `deviceGet.raw.json`) with every field the panel returns. Please attach this zip when you open an issue about a device that is not shown correctly (remove names you do not want to share).
+
 ## Installation
 
 ## Home Assistant Addon

@@ -21,6 +21,11 @@ namespace Lupusec2Mqtt.Lupusec
 
         Task PollAllAsync();
 
+        /// <summary>
+        /// POSTs to the given panel path and returns the raw response body (for diagnostics), or null on error.
+        /// </summary>
+        Task<string> GetRawAsync(string path);
+
         Task<LupusecResponseBody> SetAlarmMode(int area, AlarmMode mode);
         Task<LupusecResponseBody> SetSwitch(string uniqueId, bool onOff);
         Task<LupusecResponseBody> SetCoverPosition(byte area, byte zone, string command);

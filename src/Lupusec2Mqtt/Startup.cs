@@ -6,6 +6,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
 using Lupusec2Mqtt.Lupusec;
+using Lupusec2Mqtt.Mqtt;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -31,6 +32,7 @@ namespace Lupusec2Mqtt
 
         public void ConfigureServices(IServiceCollection services)
         {
+            services.AddSingleton<IMqttService, MqttService>();
             services.AddHostedService<MainLoop>();
 
             services.Scan(scan =>

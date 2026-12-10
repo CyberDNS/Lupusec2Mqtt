@@ -30,12 +30,15 @@ namespace Lupusec2Mqtt
 
         private Dictionary<string, string> _values = new Dictionary<string, string>();
 
-        public MainLoop(ILogger<MainLoop> logger, IConfiguration configuration, ILupusecService lupusecService, IEnumerable<IDeviceFactory> factories)
+        // Topics whose value is currently missing from the panel's response (query returned null).
+        private readonly HashSet<string> _unknownTopics = new HashSet<string>();
+
+        public MainLoop(ILogger<MainLoop> logger, IConfiguration configuration, ILupusecService lupusecService, IEnumerable<IDeviceFactory> factories, IMqttService mqttService)
         {
             _logger = logger;
             _lupusecService = lupusecService;
             _factories = factories;
-            _mqttService = new MqttService(configuration);
+            _mqttService = mqttService;
             _pollFrequency = TimeSpan.FromSeconds(configuration.GetValue<int?>("PollFrequencyInSeconds") ?? 2);
         }
 
@@ -110,7 +113,7 @@ namespace Lupusec2Mqtt
             }
         }
 
-        private async Task UpdateStates(Device device)
+        internal async Task UpdateStates(Device device)
         {
             foreach (var query in device.Queries)
             {
@@ -119,6 +122,22 @@ namespace Lupusec2Mqtt
 
                 var value = await query.GetValue.Invoke(_logger, _lupusecService);
                 _logger.LogTrace("Querying values for {Device} on topic {Topic} => {Value}", device, query.ValueTopic, value);
+
+                // null means the panel's response has no value for this topic: keep the last value
+                // (and the retained message on the broker) instead of publishing a placeholder.
+                if (value is null)
+                {
+                    if (_unknownTopics.Add(query.ValueTopic))
+                    {
+                        _logger.LogWarning("Value for topic {Topic} on device {Device}: no value in panel response, keeping last value {Value}", query.ValueTopic, device, _values[query.ValueTopic]);
+                    }
+                    continue;
+                }
+
+                if (_unknownTopics.Remove(query.ValueTopic))
+                {
+                    _logger.LogInformation("Value for topic {Topic} on device {Device} is available again in panel response: {Value}", query.ValueTopic, device, value);
+                }
 
                 if (_values[query.ValueTopic] != value)
                 {

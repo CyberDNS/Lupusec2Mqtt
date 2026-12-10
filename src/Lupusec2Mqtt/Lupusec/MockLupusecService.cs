@@ -78,6 +78,20 @@ namespace Lupusec2Mqtt.Lupusec
             _cache.UpdatePanelCondition(await GetPanelConditionAsync());
         }
 
+        public Task<string> GetRawAsync(string path)
+        {
+            string type = path switch
+            {
+                "/action/deviceListGet" => "sensors",
+                "/action/deviceGet" => "sensors2",
+                "/action/recordListGet" => "records",
+                "/action/deviceListPSSGet" => "power-switch",
+                "/action/panelCondGet" => "panel-condition",
+                _ => null
+            };
+            return Task.FromResult(type is not null ? GetMockFileContent(type) : null);
+        }
+
         //public async Task<LupusecResponseBody> SetAlarmMode(int area, AlarmMode mode)
         //{
         //    return new LupusecResponseBody();
