@@ -7,6 +7,7 @@ using System;
 using Microsoft.Extensions.Logging;
 using System.Text.RegularExpressions;
 using System.Collections.Generic;
+using System.Globalization;
 
 
 namespace Lupusec2Mqtt.Mqtt.Homeassistant.Devices
@@ -37,28 +38,37 @@ namespace Lupusec2Mqtt.Mqtt.Homeassistant.Devices
             DeclareCommand("temperature_command_topic", $"homeassistant/{Component}/lupusec/{GetStaticValue<string>("unique_id")}/temperature_command_topic", SetDestinationTemperature);
         }
 
+        // All queries return null when the panel's response has no value, so the last value is kept.
+
         public Task<string> GetCurrentTemp(ILogger logger, ILupusecService lupusecService) {
-            var thermostat = lupusecService.SensorList.Sensors.Single(s => s.SensorId == GetStaticValue<string>("unique_id"));
-            var match = Regex.Match(thermostat.Status, @"{WEB_MSG_TS_DEGREE}\s*(?'temperature'\d+\.?\d*)");
+            string uniqueId = GetStaticValue<string>("unique_id");
+            var thermostat = lupusecService.SensorList?.Sensors.SingleOrDefault(s => s.SensorId == uniqueId);
+            if (thermostat?.Status is not null)
+            {
+                var match = Regex.Match(thermostat.Status, @"{WEB_MSG_TS_DEGREE}\s*(?'temperature'\d+\.?\d*)");
+                if (match.Success) { return Task.FromResult(match.Groups["temperature"].Value); }
+            }
 
-            if (match.Success) { return Task.FromResult(match.Groups["temperature"].Value); }
+            // Some firmware versions do not include the temperature in the status, but deviceGet has it in "temp".
+            var thermostat2 = lupusecService.SensorList2?.Sensors.SingleOrDefault(s => s.SensorId == uniqueId);
+            if (!string.IsNullOrWhiteSpace(thermostat2?.Temperature)) { return Task.FromResult(thermostat2.Temperature.Trim()); }
 
-            return Task.FromResult("0");
+            return Task.FromResult<string>(null);
         }
 
         public Task<string> GetDestinationTemp(ILogger logger, ILupusecService lupusecService) {
-            var thermostat = lupusecService.SensorList.Sensors.Single(s => s.SensorId == GetStaticValue<string>("unique_id"));
+            var thermostat = lupusecService.SensorList?.Sensors.SingleOrDefault(s => s.SensorId == GetStaticValue<string>("unique_id"));
+            if (thermostat?.Status is null) { return Task.FromResult<string>(null); }
+
             var match = Regex.Match(thermostat.Status, @"{WEB_MSG_TRV_SETPOINT}\s*(?'temperature'\d+\.?\d*)");
 
-            if (match.Success) { 
-                float temperature = 0f;
-                if(float.TryParse(match.Groups["temperature"].Value, out temperature)) {
-                    // if the result returns 17.79 than HA will show 17.8 but the thermostat shows 17.7.
-                    return Task.FromResult(Math.Round(temperature, 1, MidpointRounding.ToZero).ToString());
-                }                
+            if (match.Success
+                && float.TryParse(match.Groups["temperature"].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out float temperature)) {
+                // if the result returns 17.79 than HA will show 17.8 but the thermostat shows 17.7.
+                return Task.FromResult(Math.Round(temperature, 1, MidpointRounding.ToZero).ToString(CultureInfo.InvariantCulture));
             }
 
-            return Task.FromResult("0");
+            return Task.FromResult<string>(null);
         }
 
         private async Task SetMode(ILogger logger, ILupusecService lupusecService, string mode)
@@ -104,7 +114,9 @@ namespace Lupusec2Mqtt.Mqtt.Homeassistant.Devices
 
         public Task<string> GetModeState(ILogger logger, ILupusecService lupusecService)
         {
-            var thermostat = lupusecService.SensorList.Sensors.Single(s => s.SensorId == GetStaticValue<string>("unique_id"));
+            var thermostat = lupusecService.SensorList?.Sensors.SingleOrDefault(s => s.SensorId == GetStaticValue<string>("unique_id"));
+            if (thermostat?.Status is null) { return Task.FromResult<string>(null); }
+
             if(thermostat.Status.Contains("{WEB_MSG_TRV_OFF}")) {
                 return Task.FromResult(mode_off);
             }
@@ -117,7 +129,7 @@ namespace Lupusec2Mqtt.Mqtt.Homeassistant.Devices
                 return Task.FromResult(mode_auto);
             }
 
-            return Task.FromResult(string.Empty);
+            return Task.FromResult<string>(null);
         }
     }
 }

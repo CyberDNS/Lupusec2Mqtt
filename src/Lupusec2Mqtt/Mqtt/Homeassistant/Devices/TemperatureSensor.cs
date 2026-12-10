@@ -31,11 +31,13 @@ namespace Lupusec2Mqtt.Mqtt.Homeassistant.Devices
 
         public Task<string> GetState(ILogger logger, ILupusecService lupusecService)
         {
-            var sensor = lupusecService.SensorList.Sensors.Single(s => s.SensorId == _id);
+            var sensor = lupusecService.SensorList?.Sensors.SingleOrDefault(s => s.SensorId == _id);
+            if (sensor?.Status is null) { return Task.FromResult<string>(null); }
+
             var match = Regex.Match(sensor.Status, @"{WEB_MSG_TS_DEGREE}\s*(?'value'-?\d+\.?\d*)");
 
             if (match.Success) { return Task.FromResult(match.Groups["value"].Value); }
-            return Task.FromResult("0");
+            return Task.FromResult<string>(null);
         }
     }
 }

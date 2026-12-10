@@ -39,6 +39,17 @@ namespace Lupusec2Mqtt.Diagnostics
                         Name = "SensorList2",
                         Data = JsonConvert.SerializeObject(await _lupusecService.GetSensors2Async(), settings)
                     },
+                    // Raw panel responses: contain all fields, also those not modelled in the DTOs above.
+                    new DiagnosticsData
+                    {
+                        Name = "deviceListGet.raw",
+                        Data = await _lupusecService.GetRawAsync("/action/deviceListGet")
+                    },
+                    new DiagnosticsData
+                    {
+                        Name = "deviceGet.raw",
+                        Data = await _lupusecService.GetRawAsync("/action/deviceGet")
+                    },
                     new DiagnosticsData
                     {
                         Name = "RecordList",

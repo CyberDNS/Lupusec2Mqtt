@@ -24,3 +24,5 @@ jobs:
       run: dotnet restore src/Lupusec2Mqtt.sln
     - name: Build
       run: dotnet build src/Lupusec2Mqtt.sln --no-restore
+    - name: Test
+      run: dotnet test src/Lupusec2Mqtt.sln --no-build

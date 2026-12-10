@@ -39,6 +39,8 @@ namespace Lupusec2Mqtt.Mqtt.Homeassistant.Model
             _deviceInfo.Add(name, value);
         }
 
+        /// <param name="getValue">Returns the current value, or null when it is unknown (missing from the
+        /// panel's response or not parsable). A null value is not published, the last value is kept.</param>
         protected void DeclareQuery(string name, string valueTopic, Func<ILogger, ILupusecService, Task<string>> getValue)
         {
             _queries.Add(new Query(name, valueTopic, getValue));

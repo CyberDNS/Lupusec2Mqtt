@@ -80,6 +80,21 @@ namespace Lupusec2Mqtt.Lupusec
         }       
 
 
+        public async Task<string> GetRawAsync(string path)
+        {
+            try
+            {
+                HttpResponseMessage response = await _client.SendAsync(new HttpRequestMessage(HttpMethod.Post, path));
+                response.EnsureSuccessStatusCode();
+                return await response.Content.ReadAsStringAsync();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error calling POST {Uri} for raw response", path);
+            }
+            return null;
+        }
+
         public async Task<LupusecResponseBody> SetAlarmMode(int area, AlarmMode mode)
         {
             IList<KeyValuePair<string, string>> formData = new List<KeyValuePair<string, string>> {

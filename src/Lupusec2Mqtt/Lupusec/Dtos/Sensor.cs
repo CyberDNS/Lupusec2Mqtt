@@ -68,5 +68,9 @@ namespace Lupusec2Mqtt.Lupusec.Dtos
 
         [JsonProperty("status_ex")]
         public byte StatusEx;
+
+        // Only returned by /action/deviceGet (e.g. the current temperature of thermostats).
+        [JsonProperty("temp")]
+        public string Temperature;
     }
 }
