@@ -97,6 +97,7 @@ namespace Lupusec2Mqtt.Mqtt.Homeassistant.Model
             { 5, "Water Detector" },
             { 9, "Motion Detector" },
             { 11, "Smoke Detector" },
+            { 13, "CO Detector" },
             { 24, "Power Switch" },
             { 33, "Door/Window Contact" },
             { 48, "Power Switch Meter" },

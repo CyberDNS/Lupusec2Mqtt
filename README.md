@@ -20,6 +20,7 @@ Make your Lupusec XT2 (and compatible) Alarm System available on an MQTT Broker 
 - Lock (config, state, set)
 - Temperature/Humidity sensor (config, state)
 - Smoke detector (config, state)
+- CO detector (config, state; the alarm state is not yet confirmed on real hardware)
 - Water detector (config, state)
 - Vibration detector (config, state)
 - Cover (config, state, position, set, set position)
